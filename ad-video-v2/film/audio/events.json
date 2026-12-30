@@ -1,0 +1,9 @@
+[
+ {"t": 1.467, "sfx": "sfx_click.wav", "gain": -13, "note": "beat 1 hard cut Stop guessing -> Start scoring"},
+ {"t": 2.783, "sfx": "sfx_whoosh.wav", "gain": -13, "note": "drop / hero reveal (swell peaks on 2.90 s)"},
+ {"t": 5.686, "sfx": "sfx_whoosh.wav", "gain": -13, "note": "feature 1 — NCERT, line by line"},
+ {"t": 7.267, "sfx": "sfx_click.wav", "gain": -13, "note": "feature 2 — Snap. Catch every mistake."},
+ {"t": 8.700, "sfx": "sfx_click.wav", "gain": -13, "note": "feature 3 — Timed Board, JEE & NEET mocks."},
+ {"t": 10.525, "sfx": "sfx_whoosh.wav", "gain": -13, "note": "white flash (swell peaks on 10.64 s)"},
+ {"t": 12.944, "sfx": "sfx_whoosh.wav", "gain": -13, "note": "logo lockup (swell peaks on 13.06 s)"}
+]
