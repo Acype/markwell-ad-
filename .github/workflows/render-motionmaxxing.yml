@@ -1,0 +1,112 @@
+name: Render Motionmaxxing Ad
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "ad-video-v2/film/**"
+      - ".github/workflows/render-motionmaxxing.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: render-motionmaxxing
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Chrome, ffmpeg, python3 (reuse preinstalled, install only if missing)
+        run: |
+          set -euo pipefail
+          if ! command -v google-chrome >/dev/null 2>&1; then
+            echo "google-chrome missing -> installing"
+            sudo apt-get update -qq
+            wget -q -O /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+            sudo apt-get install -y -qq /tmp/chrome.deb
+          fi
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+            echo "ffmpeg missing -> installing"
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+          if ! command -v python3 >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq python3
+          fi
+          echo "CHROME_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          google-chrome --version
+          ffmpeg -version | head -1
+          node --version
+          python3 --version
+
+      - name: Render 1920x1080 @ 30 fps (motionmaxxing render.mjs, shutter blur + grain)
+        env:
+          CHROME_PATH: ${{ env.CHROME_PATH }}
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          # render.mjs is single-process (no worker pool option); render near-lossless, the mux step does the final x264 encode.
+          node .agents/skills/motionmaxxing/scripts/render.mjs \
+            ad-video-v2/film/index.html build/video.mp4 \
+            --fps 30 --width 1920 --height 1080 \
+            --shutter 180 --subframes 8 --grain 0.03 \
+            --crf 12 --preset fast
+          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,avg_frame_rate \
+            -of default=nw=1 build/video.mp4
+
+      - name: Mux video + mastered audio -> markwell-launch-16x9.mp4
+        run: |
+          set -euo pipefail
+          ffmpeg -y -hide_banner -loglevel error \
+            -i build/video.mp4 \
+            -i ad-video-v2/film/audio/master.wav \
+            -c:v libx264 -pix_fmt yuv420p -crf 18 -preset medium \
+            -c:a aac -b:a 192k -ar 48000 \
+            -movflags +faststart -shortest \
+            markwell-launch-16x9.mp4
+          ffprobe -v error -show_entries format=duration,size,bit_rate:stream=codec_name,codec_type,width,height,avg_frame_rate,sample_rate,channels \
+            -of default=nw=1 markwell-launch-16x9.mp4
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: markwell-launch-16x9
+          path: markwell-launch-16x9.mp4
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish rolling GitHub Release (ad-video-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create ad-video-latest markwell-launch-16x9.mp4 \
+            --title "Markwell Launch Ad (Latest)" \
+            --notes "Rendered via GitHub Actions" \
+            --latest \
+          || gh release upload ad-video-latest markwell-launch-16x9.mp4 --clobber
+
+      - name: Print direct download URL
+        if: always()
+        run: |
+          URL="https://github.com/Acype/markwell-ad-/releases/download/ad-video-latest/markwell-launch-16x9.mp4"
+          {
+            echo "## Markwell Launch Ad"
+            echo ""
+            echo "Direct MP4 download: ${URL}"
+            echo ""
+            echo "Actions run: https://github.com/Acype/markwell-ad-/actions/runs/${{ github.run_id }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Direct MP4 download: ${URL}"
