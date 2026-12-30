@@ -51,6 +51,37 @@ jobs:
           node --version
           python3 --version
 
+      - name: Fetch motionmaxxing runtime + render scripts (pinned upstream commit, same files as local)
+        run: |
+          set -euo pipefail
+          SHA=8c8ec0f2a6f6c9a0da15cd24f7b1298ab298368c
+          BASE="https://raw.githubusercontent.com/Tejashmakwana/motionmaxxing/${SHA}"
+          mkdir -p .agents/skills/motionmaxxing/scripts ad-video-v2/film/runtime
+          curl -fsSL "${BASE}/scripts/render.mjs" -o .agents/skills/motionmaxxing/scripts/render.mjs
+          curl -fsSL "${BASE}/scripts/_cdp.mjs" -o .agents/skills/motionmaxxing/scripts/_cdp.mjs
+          curl -fsSL "${BASE}/runtime/motion.js" -o ad-video-v2/film/runtime/motion.js
+          curl -fsSL "${BASE}/NOTICE" -o .agents/skills/motionmaxxing/NOTICE
+          ls -l .agents/skills/motionmaxxing/scripts ad-video-v2/film/runtime/motion.js
+
+      - name: Build audio assets (124 BPM synth track + dry SFX -> mastered -14 LUFS / -1 dBTP)
+        run: |
+          set -euo pipefail
+          # No ElevenLabs key is used here: make_music.py / make_sfx.py are deterministic local synthesizers.
+          python3 ad-video-v2/film/audio/make_music.py
+          python3 ad-video-v2/film/audio/make_sfx.py
+          python3 ad-video-v2/film/audio/master.py
+          python3 ad-video-v2/film/audio/detect_beats.py ad-video-v2/film/audio/music.wav
+          ffprobe -v error -show_entries format=duration:stream=codec_name,sample_rate,channels \
+            -of default=nw=1 ad-video-v2/film/audio/master.wav
+
+      - name: Recapture the 4 real app screens @3x (no invented UI)
+        env:
+          CHROME_PATH: ${{ env.CHROME_PATH }}
+        run: |
+          set -euo pipefail
+          node ad-video-v2/film/brand/capture-live.mjs
+          ls -l ad-video-v2/film/brand/live/*@3x.png
+
       - name: Render 1920x1080 @ 30 fps (motionmaxxing render.mjs, shutter blur + grain)
         env:
           CHROME_PATH: ${{ env.CHROME_PATH }}

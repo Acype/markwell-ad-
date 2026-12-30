@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Markwell — 16s launch film</title>
+<meta name="viewport" content="width=1920, height=1080">
+<link rel="stylesheet" href="./runtime/fonts.css">
+<style>
+:root {
+  --black: #000000;
+  --panel: #1C1C1E;
+  --accent: #38BDF8;
+  --flash-cyan: #0EA5E9;
+  --font: "Inter", system-ui, -apple-system, "SF Pro Display", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+#main { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; background: #000; color: #fff; font-family: var(--font); }
+.scene { position: absolute; inset: 0; overflow: hidden; background: #000; }
+
+/* ============================================================
+   BEAT 1 — KINETIC HOOK (0–3s)
+   ============================================================ */
+.hookwrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.hookline { font-size: 198px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; white-space: nowrap; color: #fff; transform-origin: 50% 50%; }
+.guessing { position: relative; display: inline-block; }
+#strike { position: absolute; left: -2%; right: -2%; top: 53%; height: 13px; border-radius: 10px; background: #fff; transform-origin: 0 50%; transform: scaleX(0); display: block; }
+.glow-cy { color: var(--accent); text-shadow: 0 0 34px rgba(56,189,248,.62), 0 0 96px rgba(56,189,248,.42); }
+
+/* ============================================================
+   SHARED PHONE BEZEL + REAL SCREEN CROP
+   Source crop: x 736..1184 of the 1920x1080 real capture (448 px wide, full height).
+   ============================================================ */
+.phone { position: absolute; padding: 14px; border-radius: 56px;
+  background: linear-gradient(150deg, #303034 0%, #1C1C1E 20%, #101011 48%, #1C1C1E 78%, #34343a 100%);
+  box-shadow: 0 0 0 1px rgba(56,189,248,.42), 0 0 0 5px #0a0a0b, 0 0 76px rgba(56,189,248,.22),
+              0 44px 96px rgba(0,0,0,.85), inset 0 1px 0 rgba(255,255,255,.14);
+  transform-origin: 50% 50%; }
+.phone.cut { padding: 12px; border-radius: 48px; }
+.screen { position: relative; overflow: hidden; border-radius: 42px; background: #000; }
+.phone.cut .screen { border-radius: 36px; }
+.screen img { position: absolute; max-width: none; display: block; }
+/* /home — big hero device: screen 380 x 916.07 */
+.scr-home { width: 380px; height: 916.07px; }
+.scr-home img { width: 1628.57px; height: 916.07px; left: -624.29px; top: 0; }
+/* feature cuts: screen 330 x 795.54 */
+.scr-cut { width: 330px; height: 795.54px; }
+.scr-cut img { width: 1414.29px; height: 795.54px; left: -542.14px; top: 0; }
+
+/* ============================================================
+   BEAT 2 — HERO APP REVEAL (3–6s) : real /home in bezel, cyan rim, slow push
+   ============================================================ */
+#s2glow { position: absolute; left: 330px; top: -180px; width: 1260px; height: 1400px;
+  background: radial-gradient(closest-side, rgba(56,189,248,.24) 0%, rgba(56,189,248,.09) 40%, rgba(0,0,0,0) 72%); filter: blur(8px); }
+#homePhone { left: 756px; top: 68px; }
+
+/* ============================================================
+   BEAT 3 — FEATURE CUTS (6–11s)
+   ============================================================ */
+.cutglow { position: absolute; width: 1000px; height: 1120px; top: -20px;
+  background: radial-gradient(closest-side, rgba(56,189,248,.15) 0%, rgba(28,28,30,.35) 42%, rgba(0,0,0,0) 74%); filter: blur(8px); }
+.ft { position: absolute; top: 0; height: 1080px; display: flex; flex-direction: column; justify-content: center; transform-origin: 0% 50%; }
+.ft .ln { display: block; overflow: hidden; padding-bottom: .13em; margin-bottom: -.1em; }
+.ft .in { display: block; font-size: 134px; line-height: 1.02; font-weight: 800; letter-spacing: -0.045em; color: #fff; white-space: nowrap; }
+.cy { font-style: normal; color: var(--accent); }
+#ftA, #ftC { left: 140px; width: 1130px; }
+#ftB { left: 620px; width: 1160px; }
+#pA, #pC { left: 1426px; top: 130.23px; }
+#pB { left: 140px; top: 130.23px; }
+#gA { left: 1060px; } #gB { left: -120px; } #gC { left: 1060px; }
+
+/* ============================================================
+   BEAT 4 — HIGH-CONTRAST WHITE FLASH (11–13s)
+   ============================================================ */
+#s4 { background: #FFFFFF; }
+#fw { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; display: flex; flex-direction: column; align-items: center; justify-content: center; transform-origin: 50% 50%; }
+.fline { overflow: hidden; padding-bottom: .14em; margin-bottom: -.11em; }
+.fin { display: block; font-size: 170px; line-height: 1.0; font-weight: 800; letter-spacing: -0.045em; white-space: nowrap; color: #000000; }
+#fl2 { color: var(--flash-cyan); }
+
+/* ============================================================
+   BEAT 5 — LOGO LOCKUP (13–16s)
+   ============================================================ */
+#aura5 { position: absolute; left: 400px; top: -40px; width: 1120px; height: 1160px;
+  background: radial-gradient(closest-side, rgba(56,189,248,.26) 0%, rgba(28,28,30,.38) 40%, rgba(0,0,0,0) 74%); filter: blur(6px); }
+#lockup { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#row { display: flex; align-items: center; gap: 36px; }
+#mark { width: 158px; height: 158px; display: block; transform-origin: 50% 50%; filter: drop-shadow(0 0 28px rgba(56,189,248,.38)); }
+#wordWrap { overflow: hidden; padding-bottom: .12em; margin-bottom: -.1em; }
+#word { display: block; font-size: 158px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; color: #FFFFFF; white-space: nowrap; }
+#url { margin-top: 28px; font-size: 46px; font-weight: 500; letter-spacing: -0.005em; line-height: 1; color: var(--accent); }
+</style>
+</head>
+<body>
+<div id="main">
+
+  <!-- ============ BEAT 1A : "Stop guessing." ============ -->
+  <section id="s1a" class="scene">
+    <div class="hookwrap">
+      <div class="hookline" id="h1line">Stop <span class="guessing">guessing.<i id="strike"></i></span></div>
+    </div>
+  </section>
+
+  <!-- ============ BEAT 1B : "Start scoring." ============ -->
+  <section id="s1b" class="scene" style="visibility:hidden">
+    <div class="hookwrap">
+      <div class="hookline" id="h2line">Start <span class="glow-cy">scoring.</span></div>
+    </div>
+  </section>
+
+  <!-- ============ BEAT 2 : HERO APP REVEAL — real /home ============ -->
+  <section id="s2" class="scene" style="visibility:hidden">
+    <div id="s2glow"></div>
+    <div class="phone" id="homePhone">
+      <div class="screen scr-home"><img src="./brand/live/home@3x.png" alt="Markwell Home screen"></div>
+    </div>
+  </section>
+
+  <!-- ============ BEAT 3A : "NCERT, line by line." + real /study ============ -->
+  <section id="s3a" class="scene" style="visibility:hidden">
+    <div class="cutglow" id="gA"></div>
+    <div class="ft" id="ftA">
+      <span class="ln"><span class="in" id="ta1">NCERT,</span></span>
+      <span class="ln"><span class="in" id="ta2">line by <em class="cy">line.</em></span></span>
+    </div>
+    <div class="phone cut" id="pA">
+      <div class="screen scr-cut"><img src="./brand/live/study@3x.png" alt="Markwell Study screen"></div>
+    </div>
+  </section>
+
+  <!-- ============ BEAT 3B : "Snap. Catch every mistake." + real /snap ============ -->
+  <section id="s3b" class="scene" style="visibility:hidden">
+    <div class="cutglow" id="gB"></div>
+    <div class="ft" id="ftB">
+      <span class="ln"><span class="in" id="tb1">Snap.</span></span>
+      <span class="ln"><span class="in" id="tb2">Catch every</span></span>
+      <span class="ln"><span class="in" id="tb3"><em class="cy">mistake.</em></span></span>
+    </div>
+    <div class="phone cut" id="pB">
+      <div class="screen scr-cut"><img src="./brand/live/snap@3x.png" alt="Markwell Snap screen"></div>
+    </div>
+  </section>
+
+  <!-- ============ BEAT 3C : "Timed Board, JEE & NEET mocks." + real /tests ============ -->
+  <section id="s3c" class="scene" style="visibility:hidden">
+    <div class="cutglow" id="gC"></div>
+    <div class="ft" id="ftC">
+      <span class="ln"><span class="in" id="tc1">Timed Board,</span></span>
+      <span class="ln"><span class="in" id="tc2"><em class="cy">JEE &amp; NEET</em></span></span>
+      <span class="ln"><span class="in" id="tc3">mocks.</span></span>
+    </div>
+    <div class="phone cut" id="pC">
+      <div class="screen scr-cut"><img src="./brand/live/tests@3x.png" alt="Markwell Tests screen"></div>
+    </div>
+  </section>
+
+  <!-- ============ BEAT 4 : WHITE FLASH ============ -->
+  <section id="s4" class="scene" style="visibility:hidden">
+    <div id="fw">
+      <span class="fline"><span class="fin" id="fl1">Built for</span></span>
+      <span class="fline"><span class="fin" id="fl2">Boards, JEE &amp; NEET.</span></span>
+    </div>
+  </section>
+
+  <!-- ============ BEAT 5 : LOGO LOCKUP ============ -->
+  <section id="s5" class="scene" style="visibility:hidden">
+    <div id="aura5"></div>
+    <div id="lockup">
+      <div id="row">
+        <img id="mark" src="./assets/markwell-mark.svg" alt="Markwell mark">
+        <span id="wordWrap"><span id="word">Markwell</span></span>
+      </div>
+      <div id="url">markwell.freebuff.site</div>
+    </div>
+  </section>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="./runtime/motion.js"></script>
+<script>
+const M = Motion.film({ fps: 30, duration: 16, width: 1920, height: 1080, clock: 'smooth' });
+
+/* Scene cut frames (30 fps), snapped to the detected beats of audio/music.wav (124.00 BPM, drop at beat 6 = 2.9032 s):
+   beat 3 = 1.467 s / beat 6 = 2.903 s (drop) / beat 12 = 5.807 s / beat 15 = 7.258 s / beat 18 = 8.710 s /
+   beat 22 = 10.645 s / beat 27 = 13.065 s.  (see audio/detect_beats.py) */
+const C = { b1b: 44, b2: 87, b3: 174, c1: 218, c2: 261, b4: 319, b5: 392 };
+
+/* ---------------- BEAT 1 : kinetic hook ---------------- */
+// "Stop guessing." — slams in at frame 0, strike draws across "guessing."
+M.kf('#h1line', 'scale', [[0, 1.12], [8, 1, 'softLand'], [C.b1b, 1.03, 'cruise']]);
+M.kf('#strike', 'scaleX', [[0, 0], [16, 0], [26, 1, 'softLand']]);
+
+// hard cut to "Start scoring." — "scoring." glows cyan
+M.cut(C.b1b, { hide: ['#s1a'], show: ['#s1b'], label: 'Stop guessing -> Start scoring' });
+M.kf('#h2line', 'scale', [[C.b1b, 1.14], [C.b1b + 9, 1, 'softLand'], [C.b2, 1.03, 'cruise']]);
+
+/* ---------------- BEAT 2 : hero app reveal (real /home, slow push) ---------------- */
+M.cut(C.b2, { hide: ['#s1b'], show: ['#s2'], label: 'hero app reveal' });
+M.kf('#homePhone', 'scale', [[C.b2, .965], [C.b2 + 12, 1, 'softLand'], [C.b3, 1.06, 'cruise']]);
+M.kf('#s2glow', 'opacity', [[C.b2, .55], [C.b2 + 12, 1, 'softLand'], [C.b3, .85]]);
+
+/* ---------------- BEAT 3 : three rapid feature cuts ---------------- */
+M.cut(C.b3, { hide: ['#s2'], show: ['#s3a'], label: 'feature 1 — NCERT, line by line' });
+M.cut(C.c1, { hide: ['#s3a'], show: ['#s3b'], label: 'feature 2 — Snap. Catch every mistake.' });
+M.cut(C.c2, { hide: ['#s3b'], show: ['#s3c'], label: 'feature 3 — Timed Board, JEE & NEET mocks.' });
+
+function feature(t0, t1, ftId, phoneId, glowId, lineIds) {
+  lineIds.forEach((id, i) => {
+    M.kf('#' + id, 'yPercent', [[t0, 112], [t0 + i * 3, 112], [t0 + i * 3 + 9, 0, 'softLand']]);
+  });
+  M.kf('#' + ftId, 'scale', [[t0, 1], [t1, 1.022, 'cruise']]);
+  M.kf('#' + phoneId, 'scale', [[t0, .93], [t0 + 11, 1, 'softLand'], [t1, 1.035, 'cruise']]);
+  M.kf('#' + glowId, 'opacity', [[t0, .5], [t0 + 12, 1, 'softLand'], [t1, .8]]);
+}
+feature(C.b3, C.c1, 'ftA', 'pA', 'gA', ['ta1', 'ta2']);
+feature(C.c1, C.c2, 'ftB', 'pB', 'gB', ['tb1', 'tb2', 'tb3']);
+feature(C.c2, C.b4, 'ftC', 'pC', 'gC', ['tc1', 'tc2', 'tc3']);
+
+/* ---------------- BEAT 4 : white flash ---------------- */
+M.cut(C.b4, { hide: ['#s3c'], show: ['#s4'], label: 'white flash — Built for Boards, JEE & NEET.' });
+M.kf('#fl1', 'yPercent', [[C.b4, 112], [C.b4 + 8, 0, 'softLand']]);
+M.kf('#fl2', 'yPercent', [[C.b4, 112], [C.b4 + 3, 112], [C.b4 + 12, 0, 'softLand']]);
+M.kf('#fw', 'scale', [[C.b4, 1], [C.b5, 1.035, 'cruise']]);
+
+/* ---------------- BEAT 5 : logo lockup ---------------- */
+M.cut(C.b5, { hide: ['#s4'], show: ['#s5'], label: 'logo lockup — Markwell' });
+M.kf('#mark', 'scale', [[C.b5, 1.75], [C.b5 + 10, 1, 'softLand'], [480, 1.02, 'cruise']]);
+M.kf('#mark', 'rotation', [[C.b5, -28], [C.b5 + 11, 0, 'softLand']]);
+M.kf('#word', 'yPercent', [[C.b5, 112], [C.b5 + 2, 112], [C.b5 + 13, 0, 'softLand']]);
+M.kf('#url', 'opacity', [[C.b5, 0], [C.b5 + 11, 0], [C.b5 + 23, 1, 'softLand']]);
+M.kf('#url', 'y', [[C.b5, 18], [C.b5 + 11, 18], [C.b5 + 23, 0, 'softLand']]);
+M.kf('#aura5', 'opacity', [[C.b5, .45], [C.b5 + 14, 1, 'softLand'], [440, .72, 'softInOut'], [480, .88, 'softInOut']]);
+
+M.mark(C.b2, 'drop', 'music drop / hero reveal');
+M.mark(C.b4, 'flash', 'white flash');
+M.mark(C.b5, 'lockup', 'logo lockup');
+
+window.__ready = Motion.loaded().then(() => { if (/selftest/.test(location.search)) Motion.selfTest(M, { samples: 24 }); });
+</script>
+</body>
+</html>
