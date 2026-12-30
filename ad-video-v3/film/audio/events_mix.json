@@ -1,0 +1,5 @@
+[
+ {"t": 6.233, "sfx": "sfx_click.wav", "gain": -13, "note": "Beat 2 — cursor press on Unblock step (frame 187)"},
+ {"t": 7.45, "sfx": "sfx_tap.wav", "gain": -13, "note": "Beat 3 — emerald check lock-in tap (frame 223)"},
+ {"t": 10.567, "sfx": "sfx_hit.wav", "gain": -13, "note": "Beat 4 — crisp cut hit into white polarity flash (frame 317)"}
+]
