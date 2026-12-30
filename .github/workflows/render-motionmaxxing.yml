@@ -65,11 +65,15 @@ jobs:
           curl -fsSL "${BASE}/NOTICE" -o .agents/skills/motionmaxxing/NOTICE
           ls -l .agents/skills/motionmaxxing/scripts ad-video-v3/film/runtime
 
-      - name: Use pushed mastered audio (real ElevenLabs track, mastered -14 LUFS / -1 dBTP)
+      - name: Build audio on runner (synth music + SFX + master to -14 LUFS / -1 dBTP)
         run: |
           set -euo pipefail
-          test -s ad-video-v3/film/audio/master.mp3
-          ffmpeg -y -hide_banner -loglevel error -i ad-video-v3/film/audio/master.mp3 -ar 48000 -ac 2 /tmp/master.wav
+          cd ad-video-v3/film/audio
+          python3 make_music.py
+          python3 make_sfx.py
+          python3 master.py
+          test -s master.wav
+          cp master.wav /tmp/master.wav
           ffprobe -v error -show_entries format=duration:stream=codec_name,sample_rate,channels \
             -of default=nw=1 /tmp/master.wav
 
