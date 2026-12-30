@@ -1,23 +1,23 @@
-name: Render Motionmaxxing Ad
+name: Render Motionmaxxing Ad v3
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - "ad-video-v2/film/**"
+      - "ad-video-v3/film/**"
       - ".github/workflows/render-motionmaxxing.yml"
 
 permissions:
   contents: write
 
 concurrency:
-  group: render-motionmaxxing
+  group: render-motionmaxxing-v3
   cancel-in-progress: false
 
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -51,70 +51,90 @@ jobs:
           node --version
           python3 --version
 
-      - name: Fetch motionmaxxing runtime + render scripts (pinned upstream commit, same files as local)
+      - name: Fetch motionmaxxing scripts + runtime (pinned upstream commit, same files as local)
         run: |
           set -euo pipefail
           SHA=8c8ec0f2a6f6c9a0da15cd24f7b1298ab298368c
           BASE="https://raw.githubusercontent.com/Tejashmakwana/motionmaxxing/${SHA}"
-          mkdir -p .agents/skills/motionmaxxing/scripts ad-video-v2/film/runtime
-          curl -fsSL "${BASE}/scripts/render.mjs" -o .agents/skills/motionmaxxing/scripts/render.mjs
-          curl -fsSL "${BASE}/scripts/_cdp.mjs" -o .agents/skills/motionmaxxing/scripts/_cdp.mjs
-          curl -fsSL "${BASE}/runtime/motion.js" -o ad-video-v2/film/runtime/motion.js
+          mkdir -p .agents/skills/motionmaxxing/scripts ad-video-v3/film/runtime
+          for f in scripts/render.mjs scripts/_cdp.mjs scripts/lint.mjs scripts/look.py runtime/motion.js; do
+            curl -fsSL "${BASE}/${f}" -o ".agents/skills/motionmaxxing/scripts/$(basename "${f}")" 2>/dev/null || true
+          done
+          # motion.js goes next to the film's fonts.css
+          curl -fsSL "${BASE}/runtime/motion.js" -o ad-video-v3/film/runtime/motion.js
           curl -fsSL "${BASE}/NOTICE" -o .agents/skills/motionmaxxing/NOTICE
-          ls -l .agents/skills/motionmaxxing/scripts ad-video-v2/film/runtime/motion.js
+          ls -l .agents/skills/motionmaxxing/scripts ad-video-v3/film/runtime
 
-      - name: Build audio assets (124 BPM synth track + dry SFX -> mastered -14 LUFS / -1 dBTP)
+      - name: Use pushed mastered audio (real ElevenLabs track, mastered -14 LUFS / -1 dBTP)
         run: |
           set -euo pipefail
-          # No ElevenLabs key is used here: make_music.py / make_sfx.py are deterministic local synthesizers.
-          python3 ad-video-v2/film/audio/make_music.py
-          python3 ad-video-v2/film/audio/make_sfx.py
-          python3 ad-video-v2/film/audio/master.py
-          python3 ad-video-v2/film/audio/detect_beats.py ad-video-v2/film/audio/music.wav
+          test -s ad-video-v3/film/audio/master.mp3
+          ffmpeg -y -hide_banner -loglevel error -i ad-video-v3/film/audio/master.mp3 -ar 48000 -ac 2 /tmp/master.wav
           ffprobe -v error -show_entries format=duration:stream=codec_name,sample_rate,channels \
-            -of default=nw=1 ad-video-v2/film/audio/master.wav
+            -of default=nw=1 /tmp/master.wav
 
       - name: Recapture the 4 real app screens @3x (no invented UI)
         env:
           CHROME_PATH: ${{ env.CHROME_PATH }}
         run: |
           set -euo pipefail
-          node ad-video-v2/film/brand/capture-live.mjs
-          ls -l ad-video-v2/film/brand/live/*@3x.png
+          node ad-video-v3/film/brand/capture-live.mjs
+          ls -l ad-video-v3/film/brand/live/*@3x.png
 
-      - name: Render 1920x1080 @ 30 fps (motionmaxxing render.mjs, shutter blur + grain)
+      - name: Gate G5 — page-chrome lint (must exit 0)
+        env:
+          CHROME_PATH: ${{ env.CHROME_PATH }}
+        run: |
+          set -euo pipefail
+          node .agents/skills/motionmaxxing/scripts/lint.mjs ad-video-v3/film/index.html | tee lint.txt
+          grep -q "GATE G5: PASS" lint.txt
+
+      - name: Cinema render 1920x1080 @ 30 fps -> markwell-v3-16x9.mp4 (shutter 180, subframes 4, grain 0.03)
         env:
           CHROME_PATH: ${{ env.CHROME_PATH }}
         run: |
           set -euo pipefail
           mkdir -p build
-          # render.mjs is single-process (no worker pool option); render near-lossless, the mux step does the final x264 encode.
           node .agents/skills/motionmaxxing/scripts/render.mjs \
-            ad-video-v2/film/index.html build/video.mp4 \
+            ad-video-v3/film/index.html markwell-v3-16x9.mp4 \
             --fps 30 --width 1920 --height 1080 \
-            --shutter 180 --subframes 8 --grain 0.03 \
-            --crf 12 --preset fast
-          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,avg_frame_rate \
-            -of default=nw=1 build/video.mp4
+            --audio /tmp/master.wav \
+            --shutter 180 --subframes 4 --grain 0.03 \
+            --crf 18 --preset medium
+          ffprobe -v error -show_entries format=duration,size,bit_rate:stream=codec_name,codec_type,width,height,pix_fmt,avg_frame_rate,sample_rate,channels \
+            -of default=nw=1 markwell-v3-16x9.mp4 | tee probe.txt
 
-      - name: Mux video + mastered audio -> markwell-launch-16x9.mp4
+      - name: Gate audit — look.py (G0/G2/G3 + audio, strict)
         run: |
           set -euo pipefail
-          ffmpeg -y -hide_banner -loglevel error \
-            -i build/video.mp4 \
-            -i ad-video-v2/film/audio/master.wav \
-            -c:v libx264 -pix_fmt yuv420p -crf 18 -preset medium \
-            -c:a aac -b:a 192k -ar 48000 \
-            -movflags +faststart -shortest \
-            markwell-launch-16x9.mp4
-          ffprobe -v error -show_entries format=duration,size,bit_rate:stream=codec_name,codec_type,width,height,avg_frame_rate,sample_rate,channels \
-            -of default=nw=1 markwell-launch-16x9.mp4
+          python3 .agents/skills/motionmaxxing/scripts/look.py markwell-v3-16x9.mp4 \
+            --out look-final --expect 15 --expect-audio --strict | tee look-final.txt
 
-      - name: Upload artifact
+      - name: Append GATES summary to step summary
+        if: always()
+        run: |
+          {
+            echo "## Markwell v3 — Gate Audit"
+            echo ""
+            echo '```'
+            if [ -f look-final.txt ]; then sed -n '/^GATES/,$p' look-final.txt; else echo "look.py did not run"; fi
+            echo '```'
+            echo ""
+            echo "### Lint (G5)"
+            echo '```'
+            if [ -f lint.txt ]; then tail -n 20 lint.txt; else echo "lint.mjs did not run"; fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Upload artifact (MP4 + look sheet)
         uses: actions/upload-artifact@v4
         with:
-          name: markwell-launch-16x9
-          path: markwell-launch-16x9.mp4
+          name: markwell-v3-16x9
+          path: |
+            markwell-v3-16x9.mp4
+            look-final/sheet.jpg
+            look-final.txt
+            lint.txt
           if-no-files-found: error
           retention-days: 30
 
@@ -123,20 +143,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release create ad-video-latest markwell-launch-16x9.mp4 \
+          gh release create ad-video-latest markwell-v3-16x9.mp4 \
             --title "Markwell Launch Ad (Latest)" \
-            --notes "Rendered via GitHub Actions" \
+            --notes "v3 Cinema Render via GitHub Actions" \
             --latest \
-          || gh release upload ad-video-latest markwell-launch-16x9.mp4 --clobber
+          || gh release upload ad-video-latest markwell-v3-16x9.mp4 --clobber
 
       - name: Print direct download URL
         if: always()
         run: |
-          URL="https://github.com/Acype/markwell-ad-/releases/download/ad-video-latest/markwell-launch-16x9.mp4"
+          URL="https://github.com/Acype/markwell-ad-/releases/download/ad-video-latest/markwell-v3-16x9.mp4"
           {
-            echo "## Markwell Launch Ad"
             echo ""
-            echo "Direct MP4 download: ${URL}"
+            echo "## Markwell v3 — Direct MP4 download"
+            echo ""
+            echo "${URL}"
             echo ""
             echo "Actions run: https://github.com/Acype/markwell-ad-/actions/runs/${{ github.run_id }}"
           } >> "$GITHUB_STEP_SUMMARY"
