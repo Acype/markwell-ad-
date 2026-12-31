@@ -8,7 +8,7 @@ on:
       - ".github/workflows/render-omensmp.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: render-omensmp-s2
@@ -91,3 +91,14 @@ jobs:
             omen-s2/out/contact-sheet.png
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish MP4 + contact sheet to GitHub Release (tag omensmp-s2-latest)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release view omensmp-s2-latest >/dev/null 2>&1 || \
+            gh release create omensmp-s2-latest --target "$GITHUB_SHA" \
+              --title "OmenSMP Season 2 - The Runic Rift" \
+              --notes "Auto-built trailer. 20 s, 1920x1080, 60 fps, H.264 + AAC stereo. Direct downloads below."
+          gh release upload omensmp-s2-latest out/omensmp-s2-16x9.mp4 out/contact-sheet.png --clobber
