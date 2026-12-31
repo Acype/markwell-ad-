@@ -61,14 +61,26 @@ jobs:
           ffprobe -v error -show_entries format=duration:stream=codec_name,sample_rate,channels \
             -of default=nw=1 public/audio/omensmp-s2.wav
 
+      - name: Ensure Chrome Headless Shell for Remotion
+        run: npx remotion browser ensure
+
       - name: Render final 1920x1080 60fps MP4
         run: |
-          set -euo pipefail
+          set -uo pipefail
           mkdir -p out
           npx remotion render src/index.ts OmenSMPS2 out/omensmp-s2-16x9.mp4 \
             --codec=h264 --crf=16 --pixel-format=yuv420p \
             --audio-codec=aac --audio-bitrate=320k \
-            --gl=angle --concurrency=4
+            --gl=angle --concurrency=4 2>&1 | tee out/render.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            python3 - <<'PY'
+          lines = open('out/render.log', errors='replace').read().splitlines()
+          for l in lines[-35:]:
+              print('::error title=RenderLog::' + l.replace('%', '%25').replace('\r', ''))
+          PY
+            exit "$status"
+          fi
           ls -lh out/omensmp-s2-16x9.mp4
 
       - name: Render 12 audit frames + build 4x3 contact sheet
