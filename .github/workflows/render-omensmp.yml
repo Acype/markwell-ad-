@@ -1,0 +1,93 @@
+name: Render OmenSMP Season 2 Trailer
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "omen-s2/**"
+      - ".github/workflows/render-omensmp.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-omensmp-s2
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: omen-s2
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install FFmpeg and Chromium runtime libraries
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core libnss3 libnspr4 libatk1.0-0 libatk-bridge2.0-0 \
+            libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 \
+            libpango-1.0-0 libcairo2 libx11-xcb1 libxshmfence1
+          (sudo apt-get install -y -qq libasound2t64 || sudo apt-get install -y -qq libasound2)
+          ffmpeg -version | head -1
+          python3 --version
+          node --version
+
+      - name: Install npm dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build real-image asset manifest (auto-detect .jpg/.png/.webp)
+        run: node scripts/asset-manifest.mjs
+
+      - name: Synthesize procedural audio (20.00 s, 48 kHz stereo, ~-14 LUFS)
+        run: |
+          set -euo pipefail
+          python3 scripts/make_audio.py
+          test -s public/audio/omensmp-s2.wav
+          ffprobe -v error -show_entries format=duration:stream=codec_name,sample_rate,channels \
+            -of default=nw=1 public/audio/omensmp-s2.wav
+
+      - name: Render final 1920x1080 60fps MP4
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          npx remotion render src/index.ts OmenSMPS2 out/omensmp-s2-16x9.mp4 \
+            --codec=h264 --crf=16 --pixel-format=yuv420p \
+            --audio-codec=aac --audio-bitrate=320k \
+            --gl=angle --concurrency=4
+          ls -lh out/omensmp-s2-16x9.mp4
+
+      - name: Render 12 audit frames + build 4x3 contact sheet
+        run: |
+          set -euo pipefail
+          rm -rf out/frames && mkdir -p out/frames
+          npx remotion render src/index.ts OmenSMPS2 out/frames \
+            --frames=30,110,195,255,315,430,530,560,700,900,970,1120 \
+            --image-format=png --concurrency=2
+          python3 -m pip install --quiet pillow
+          python3 scripts/make_contact_sheet.py
+          ls -lh out/contact-sheet.png
+
+      - name: Upload MP4 + contact sheet artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: omensmp-s2-16x9
+          path: |
+            omen-s2/out/omensmp-s2-16x9.mp4
+            omen-s2/out/contact-sheet.png
+          if-no-files-found: error
+          retention-days: 30
