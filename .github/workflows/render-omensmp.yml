@@ -76,7 +76,11 @@ jobs:
           if [ "$status" -ne 0 ]; then
             python3 - <<'PY'
           lines = open('out/render.log', errors='replace').read().splitlines()
-          for l in lines[-46:]:
+          tail = lines[-320:]
+          out = [l for l in tail if not l.strip().startswith('at ') and 'Bundling' not in l]
+          if not out:
+              out = lines[-20:]
+          for l in out[-22:]:
               print('::error title=RenderLog::' + l.replace('%', '%25').replace('\r', '')[:400])
           PY
             exit "$status"
