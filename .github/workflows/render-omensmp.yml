@@ -77,11 +77,13 @@ jobs:
             python3 - <<'PY'
           import re
           lines = open('out/render.log', errors='replace').read().splitlines()
-          tail = lines[-400:]
-          out = [l for l in tail if not re.search(r'\bat .+\(.+\)\s*$', l) and 'Bundling' not in l]
+          ansi = re.compile(r'\x1b\[[0-9;]*m')
+          clean = [ansi.sub('', l) for l in lines]
+          stack = re.compile(r'\bat .+\(.+\)\s*$')
+          out = [l for l in clean[-400:] if not stack.search(l) and 'node_modules/react-dom' not in l and 'Bundling' not in l]
           if not out:
-              out = lines[-20:]
-          for l in out[-24:]:
+              out = clean[-20:]
+          for l in out[-22:]:
               print('::error title=RenderLog::' + l.replace('%', '%25').replace('\r', '')[:400])
           PY
             exit "$status"
