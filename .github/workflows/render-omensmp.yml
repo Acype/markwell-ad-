@@ -75,12 +75,13 @@ jobs:
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
             python3 - <<'PY'
+          import re
           lines = open('out/render.log', errors='replace').read().splitlines()
-          tail = lines[-320:]
-          out = [l for l in tail if not l.strip().startswith('at ') and 'Bundling' not in l]
+          tail = lines[-400:]
+          out = [l for l in tail if not re.search(r'\bat .+\(.+\)\s*$', l) and 'Bundling' not in l]
           if not out:
               out = lines[-20:]
-          for l in out[-22:]:
+          for l in out[-24:]:
               print('::error title=RenderLog::' + l.replace('%', '%25').replace('\r', '')[:400])
           PY
             exit "$status"
