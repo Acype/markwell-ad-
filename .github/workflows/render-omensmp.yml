@@ -76,8 +76,12 @@ jobs:
           if [ "$status" -ne 0 ]; then
             python3 - <<'PY'
           lines = open('out/render.log', errors='replace').read().splitlines()
-          for l in lines[-35:]:
-              print('::error title=RenderLog::' + l.replace('%', '%25').replace('\r', ''))
+          idx = [i for i, l in enumerate(lines) if any(k in l for k in ('Error', 'error', 'WebGL', 'Failed', 'failed', 'Cannot', 'Cannot find'))]
+          keep = set(range(0, 8)) | set(range(max(0, len(lines) - 8), len(lines)))
+          for i in idx:
+              keep |= set(range(max(0, i - 2), min(len(lines), i + 3)))
+          for i in sorted(keep)[:46]:
+              print('::error title=RenderLog::' + lines[i].replace('%', '%25').replace('\r', '')[:900])
           PY
             exit "$status"
           fi
